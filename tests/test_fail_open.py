@@ -76,7 +76,7 @@ def test_mixed_success_and_failure():
     assert asyncio.run(mod._rewrite_image_inputs(body))
 
     texts = [c["text"] for c in body["input"][0]["content"]]
-    assert "[vision model description] GOOD-DESC" in texts, texts
+    assert "[vision model packet] GOOD-DESC" in texts, texts
     assert any(t.startswith("[vision unavailable: ") and "timeout" in t for t in texts), texts
     print("PASS: successes are described and failures degrade independently")
 

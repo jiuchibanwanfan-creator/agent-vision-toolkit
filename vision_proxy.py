@@ -14,7 +14,14 @@ import signal
 import urllib.error
 import urllib.request
 
-from vision_client import VisionError, describe_image, load_env_file, validate_vision_config
+from vision_client import (
+    VisionError,
+    describe_image,
+    load_env_file,
+    validate_vision_config,
+    vision_cache_fingerprint,
+)
+from vision_orchestrator import analyze_images
 
 HOP_HEADERS = {"connection", "content-length", "host", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade"}
 CODEX_HEADERS = {"originator", "session-id", "thread-id", "user-agent"}
@@ -149,11 +156,18 @@ def _log(message):
 
 
 def _image_desc_from_url(image_url, prompt=None):
-    key = hashlib.sha256((image_url + "\x00" + (prompt or "")).encode()).hexdigest()
+    key_material = image_url + "\x00" + (prompt or "") + "\x00" + vision_cache_fingerprint()
+    key = hashlib.sha256(key_material.encode()).hexdigest()
     cached = _DESC_CACHE.get(key)
     if cached is not None:
         return cached
-    description = describe_image(image_url, prompt)
+    # Keep this adapter local: existing embedders can replace describe_image,
+    # while every real backend still receives the packet-oriented prompt.
+    def describe_once(items, packet_prompt, _max_tokens):
+        target = items[0] if len(items) == 1 else items
+        return describe_image(target, packet_prompt)
+
+    description = analyze_images([image_url], prompt or "", describe_once)
     if len(_DESC_CACHE) >= 128:
         _DESC_CACHE.pop(next(iter(_DESC_CACHE)))
     _DESC_CACHE[key] = description
@@ -375,7 +389,7 @@ async def _rewrite_image_inputs(parsed):
     if not jobs:
         return False
     descriptions = await _describe_jobs(jobs)
-    prefix = "[vision model description] "
+    prefix = "[vision model packet] "
     for values, index, url, prompt in jobs:
         description = descriptions[(url, prompt)]
         if isinstance(description, _VisionUnavailable):

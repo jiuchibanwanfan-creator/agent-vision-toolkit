@@ -14,6 +14,9 @@ import time
 import urllib.error
 import urllib.request
 
+from vision_backends import CodexCliBackend, VisionBackendError, selected_backend_name
+from vision_orchestrator import analyze_images
+
 DEFAULT_PROMPT = "Please describe the contents of this image in detail."
 
 LANG_INSTRUCTIONS = {
@@ -68,6 +71,16 @@ def _required(name: str) -> str:
 
 
 def validate_vision_config() -> None:
+    try:
+        backend_name = selected_backend_name()
+    except VisionBackendError as exc:
+        raise VisionError(str(exc)) from exc
+    if backend_name == "codex-cli":
+        try:
+            CodexCliBackend.from_env()
+        except VisionBackendError as exc:
+            raise VisionError(str(exc)) from exc
+        return
     for name in ("VISION_API_KEY", "VISION_BASE_URL", "VISION_MODEL"):
         _required(name)
 
@@ -103,6 +116,16 @@ def describe_image(image_url: str | list[str], prompt: str | None = None, max_to
     for url in urls:
         if not url.startswith(("data:", "http://", "https://")):
             raise VisionError("Only data URLs or http(s) image URLs are supported")
+    if selected_backend_name() == "codex-cli":
+        text = prompt or DEFAULT_PROMPT
+        if apply_lang:
+            instruction = LANG_INSTRUCTIONS.get(os.environ.get("LANG", "").strip().lower())
+            if instruction:
+                text = f"{instruction}\n\n{text}"
+        try:
+            return CodexCliBackend.from_env().describe(urls, text, max_tokens=max_tokens)
+        except VisionBackendError as exc:
+            raise VisionError(str(exc)) from exc
     base_url = _required("VISION_BASE_URL").rstrip("/")
     api_key = _required("VISION_API_KEY")
     text = prompt or DEFAULT_PROMPT
@@ -154,3 +177,34 @@ def describe_image(image_url: str | list[str], prompt: str | None = None, max_to
         except json.JSONDecodeError as exc:
             raise VisionError("Vision API returned invalid JSON") from exc
     raise VisionError("Vision API request failed")
+
+
+def analyze_for_deepseek(
+    image_url: str | list[str],
+    task_hint: str | None = None,
+    max_tokens: int = 4096,
+    mode: str | None = None,
+) -> str:
+    """Return a versioned packet a text-only DeepSeek model can consume directly."""
+    urls = [image_url] if isinstance(image_url, str) else list(image_url)
+    if not urls:
+        raise VisionError("No image was provided")
+
+    def describe_once(items: list[str], prompt: str, limit: int) -> str:
+        return describe_image(items, prompt, max_tokens=limit, apply_lang=False)
+
+    try:
+        return analyze_images(urls, task_hint or DEFAULT_PROMPT, describe_once, max_tokens, mode)
+    except ValueError as exc:
+        raise VisionError(str(exc)) from exc
+
+
+def vision_cache_fingerprint() -> str:
+    """Return non-secret configuration dimensions that affect vision output."""
+    try:
+        backend = selected_backend_name()
+    except VisionBackendError as exc:
+        raise VisionError(str(exc)) from exc
+    model_key = "CODEX_VISION_MODEL" if backend == "codex-cli" else "VISION_MODEL"
+    mode = os.environ.get("VISION_MODE", "standard").strip().lower() or "standard"
+    return "\x00".join((backend, os.environ.get(model_key, "").strip(), mode))
