@@ -77,6 +77,10 @@ CODEX_VISION_TIMEOUT=180
 
 `CODEX_VISION_MODEL` 必填。为避免 Codex 子进程再次走回当前 DeepSeek 代理造成递归，`CODEX_VISION_HOME` 或 `CODEX_VISION_PROVIDER` 至少配置一个。通常只设置 `CODEX_VISION_PROVIDER=openai` 即可复用当前 Codex 登录；若使用独立 `CODEX_VISION_HOME`，先让 Codex 在该目录完成登录。只有确认共享配置不会指向本代理后，才可显式设置 `CODEX_VISION_ALLOW_SHARED_CONFIG=1`。
 
+模型权限因账号和 Codex 版本而异，不要根据模型名猜测图片能力。启动代理前，用一张不敏感的测试图执行 `codex exec --skip-git-repo-check --sandbox read-only --model "<候选模型>" --image "<测试图>" -- "用一句话描述可见主体"`；若模型或图片被拒绝，请改用当前 Codex 账号实际可用的视觉模型。
+
+图片会发送给 Codex 所配置的提供商。本工具不会自动识别或遮盖截图中的姓名、邮箱、密码、令牌或客户数据；敏感截图必须先裁剪/脱敏，并确认允许发送给该提供商。工具日志不记录图片字节，但提供商侧的处理和保留策略仍以提供商规则为准。
+
 Claude Code 的 skill 安装到用户目录：macOS/Linux 为 `~/.claude/skills/vision-tools`，Windows 为 `%USERPROFILE%\.claude\skills\vision-tools`。复制整个 `skills/vision-tools/` 目录后完全重启 Claude Code。代理仍是运行时图片通道；skill 负责告诉 Claude Code 何时选择 fast / standard / strict 以及何时调用确定性像素工具。
 
 不要在 env 中写入上游模型的 key（如 `DEEPSEEK_API_KEY`）。上游鉴权仍由宿主发送。
