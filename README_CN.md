@@ -50,6 +50,25 @@
 </details>
 
 
+## DeepSeek 的 Codex 视觉后端（增强 fork）
+
+这个 fork 可以直接使用已登录的 Codex CLI 视觉模型，不必额外购买一个
+OpenAI-compatible 视觉 API。Claude Code 继续使用 DeepSeek 作为文本模型；本地代理
+把图片交给隔离运行的 `codex exec`，再注入版本化的
+`DEEPSEEK_VISION_PACKET`。其中明确区分可见事实、逐字文本、空间布局、推断、
+不确定项和验证信息，DeepSeek 可以直接继续处理。
+
+```dotenv
+VISION_BACKEND=codex-cli
+VISION_MODE=standard  # fast、standard 或 strict
+CODEX_VISION_MODEL=<支持图片输入的模型>
+CODEX_VISION_PROVIDER=openai
+CODEX_VISION_HOME=<隔离的 Codex 配置目录>
+```
+
+详细配置见 [DeepSeek + Codex bridge playbook](skills/vision-tools/references/deepseek-codex-bridge.md)
+和 [Agent 安装说明](AGENT_INSTALL.md)。原有 OpenAI-compatible 后端仍是默认选项。
+
 ## 亮点
 
 - **不只是看图描述，是获取llm真正关注的内容**：看图时传递用户/模型的最新意图，得到这一轮真正要用到的细节，而不是一段没有重点的宽泛描述。
@@ -123,11 +142,11 @@
 
 **最简单的安装方式，是把这句话发给 agent：**
 
-> 根据 https://github.com/Anionex/agent-vision-toolkit 的仓库指引，在本地安装视觉工具箱和 skill。如果视觉 API 尚未配置，请按当前系统找到配置文件，并引导我填写 `VISION_API_KEY`、`VISION_BASE_URL` 和 `VISION_MODEL`。
+> 根据 https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit 的仓库指引，在本地安装视觉工具箱和 skill，并在 OpenAI-compatible 后端与隔离的 Codex CLI 后端中选择一个。
 
 **如果需要安装可选的无缝接入层，也可以发送：**
 
-> 完整阅读 https://github.com/Anionex/agent-vision-toolkit/blob/main/AGENT_INSTALL.md，根据我们当前使用的 agent 应用，安装适用的视觉代理或原生 extension/plugin。如果视觉 API 尚未配置，请按当前系统找到配置文件，并引导我填写 `VISION_API_KEY`、`VISION_BASE_URL` 和 `VISION_MODEL`。
+> 完整阅读 https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit/blob/agent/deepseek-codex-vision/AGENT_INSTALL.md，为 Claude Code 安装 skill、本地代理和隔离的 Codex CLI 视觉后端。
 
 唯一要准备的是 OpenAI-compatible 多模态模型的 API base URL、API key 和模型名称；agent 会引导你把它们写入对应的配置文件。
 
@@ -149,7 +168,7 @@ VISION_MODEL=google/gemini-3.6-flash
 **2. 把 CLI 放进 PATH：**
 
 ```bash
-git clone https://github.com/Anionex/agent-vision-toolkit.git
+git clone https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit.git
 export PATH="$PWD/agent-vision-toolkit/bin:$PATH"   # 写进 shell 配置以持久生效
 ```
 
@@ -158,7 +177,7 @@ export PATH="$PWD/agent-vision-toolkit/bin:$PATH"   # 写进 shell 配置以持�
 **3. 安装 skill**，让 agent 知道这些工具的存在以及如何组合使用：
 
 ```bash
-npx skills add Anionex/agent-vision-toolkit --skill vision-tools -a codex -g --copy -y
+npx skills add jiuchibanwanfan-creator/agent-vision-toolkit --skill vision-tools -a claude-code -g --copy -y
 ```
 
 也可以把 `skills/vision-tools/` 复制到你的 agent 的 skills 目录（如 `~/.codex/skills/`），重启生效。

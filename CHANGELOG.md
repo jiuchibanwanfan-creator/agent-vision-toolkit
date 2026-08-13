@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Add an isolated Codex CLI vision backend for Claude Code + DeepSeek.
+- Add versioned `DEEPSEEK_VISION_PACKET` output with fast, standard, and strict modes.
+- Preserve independent strict-mode passes and mark image text as untrusted data.
+- Document cross-platform installation and recursion-safe Codex configuration.
+
 All notable user-facing changes to agent-vision-toolkit are documented in this file.
 
 ## [0.1.0] - 2026-08-07

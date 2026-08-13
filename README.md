@@ -50,6 +50,26 @@ All code has been verified in real Codex + DeepSeek sessions, and the same pipel
 </details>
 
 
+## Codex vision backend for DeepSeek (enhanced fork)
+
+This fork can use an authenticated Codex CLI vision model instead of a separate
+OpenAI-compatible vision API. Claude Code keeps DeepSeek as the text model; the
+localhost proxy sends image blocks to isolated `codex exec` and replaces them
+with a versioned `DEEPSEEK_VISION_PACKET` that separates observed facts,
+verbatim text, layout, inference, uncertainty, and verification evidence.
+
+```dotenv
+VISION_BACKEND=codex-cli
+VISION_MODE=standard  # fast, standard, or strict
+CODEX_VISION_MODEL=<model with image input>
+CODEX_VISION_PROVIDER=openai
+CODEX_VISION_HOME=<isolated Codex home>
+```
+
+See [the DeepSeek + Codex bridge playbook](skills/vision-tools/references/deepseek-codex-bridge.md)
+and [agent installation guide](AGENT_INSTALL.md). The original
+OpenAI-compatible backend remains the default.
+
 ## Highlights
 
 - **More than image descriptions — it captures what the LLM actually cares about**: when viewing an image, it passes along the user's or model's latest intent, producing the details needed for the current turn instead of a broad, unfocused description.
@@ -123,11 +143,11 @@ When to use them, the order in which to call tools, and how to verify the result
 
 **The easiest way to install it is to send this to your agent:**
 
-> Follow the instructions in https://github.com/Anionex/agent-vision-toolkit to install the vision toolkit and skill locally. If the vision API is not configured, locate the configuration file for the current operating system and guide me through setting `VISION_API_KEY`, `VISION_BASE_URL`, and `VISION_MODEL`.
+> Follow the instructions in https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit to install the vision toolkit and skill locally. Configure either the OpenAI-compatible backend or the isolated Codex CLI backend.
 
 **If you also want the optional seamless integration layer, send this:**
 
-> Read https://github.com/Anionex/agent-vision-toolkit/blob/main/AGENT_INSTALL.md in full, then install the appropriate vision proxy or native extension/plugin for the agent application we are currently using. If the vision API is not configured, locate the configuration file for the current operating system and guide me through setting `VISION_API_KEY`, `VISION_BASE_URL`, and `VISION_MODEL`.
+> Read https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit/blob/agent/deepseek-codex-vision/AGENT_INSTALL.md in full, then install the Claude Code skill and local proxy with the isolated Codex CLI vision backend.
 
 All you need to prepare is an OpenAI-compatible multimodal API base URL, API key, and model name. The agent will guide you through writing them to the appropriate configuration file.
 
@@ -149,7 +169,7 @@ Any OpenAI-compatible endpoint that supports `/chat/completions` with `image_url
 **2. Put the CLIs on your PATH:**
 
 ```bash
-git clone https://github.com/Anionex/agent-vision-toolkit.git
+git clone https://github.com/jiuchibanwanfan-creator/agent-vision-toolkit.git
 export PATH="$PWD/agent-vision-toolkit/bin:$PATH"   # add to your shell profile to persist
 ```
 
@@ -158,7 +178,7 @@ export PATH="$PWD/agent-vision-toolkit/bin:$PATH"   # add to your shell profile 
 **3. Install the skill** so your agent knows the tools exist and how to combine them:
 
 ```bash
-npx skills add Anionex/agent-vision-toolkit --skill vision-tools -a codex -g --copy -y
+npx skills add jiuchibanwanfan-creator/agent-vision-toolkit --skill vision-tools -a claude-code -g --copy -y
 ```
 
 Or copy `skills/vision-tools/` into your agent's skills directory (e.g. `~/.codex/skills/`) and restart the agent.
@@ -315,7 +335,8 @@ Codex -> 127.0.0.1:19100 -> your existing text-only upstream
 <details>
 <summary><b>Environment variables</b></summary>
 
-The toolkit and proxy use only these environment variables; just three are required:
+The default OpenAI-compatible backend uses the first three variables. The Codex
+backend uses the `CODEX_VISION_*` group instead; see `.env.example`.
 
 | Variable | Required | Description |
 |---|---:|---|
@@ -323,6 +344,11 @@ The toolkit and proxy use only these environment variables; just three are requi
 | `VISION_BASE_URL` | Yes | OpenAI-compatible API base URL |
 | `VISION_MODEL` | Yes | Multimodal model name |
 | `LANG` | No | Vision model output language: `zh` (Chinese) or `en` (English); default `zh` |
+| `VISION_BACKEND` | No | `openai-compatible` (default) or `codex-cli` |
+| `VISION_MODE` | No | `fast`, `standard` (default), or two-pass `strict` |
+| `CODEX_VISION_MODEL` | Codex backend | Codex model that accepts image input |
+| `CODEX_VISION_PROVIDER` | Isolation | Explicit Codex provider, normally `openai` |
+| `CODEX_VISION_HOME` | Isolation | Dedicated Codex configuration directory |
 
 </details>
 

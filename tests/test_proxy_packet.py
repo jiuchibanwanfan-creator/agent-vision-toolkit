@@ -53,3 +53,22 @@ def test_cache_fingerprint_changes_with_mode(monkeypatch):
     fast = vision_client.vision_cache_fingerprint()
     monkeypatch.setenv("VISION_MODE", "strict")
     assert vision_client.vision_cache_fingerprint() != fast
+
+
+def test_codex_backend_groups_same_prompt_images_in_one_call(monkeypatch):
+    mod = _load_proxy()
+    monkeypatch.setenv("VISION_BACKEND", "codex-cli")
+    seen = []
+
+    def analyze(urls, prompt):
+        seen.append((urls, prompt))
+        return '<DEEPSEEK_VISION_PACKET version="1">\nobserved:\n- joint\n</DEEPSEEK_VISION_PACKET>'
+
+    monkeypatch.setattr(mod, "_image_desc_from_urls", analyze, raising=False)
+    jobs = [
+        ([], 0, "data:image/png;base64,AAA", "compare"),
+        ([], 1, "data:image/png;base64,BBB", "compare"),
+    ]
+    result = asyncio.run(mod._describe_jobs(jobs))
+    assert seen == [(["data:image/png;base64,AAA", "data:image/png;base64,BBB"], "compare")]
+    assert result[(jobs[0][2], "compare")] == result[(jobs[1][2], "compare")]

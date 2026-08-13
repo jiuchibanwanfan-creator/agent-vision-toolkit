@@ -51,7 +51,9 @@ Codex 配置目录默认位于当前用户主目录下的 `.codex`。如用户�
 | macOS / Linux | `~/.local/share/agent-vision-toolkit` | `~/.config/agent-vision-toolkit/env` |
 | Windows | `%LOCALAPPDATA%\agent-vision-toolkit` | `%LOCALAPPDATA%\agent-vision-toolkit\env` |
 
-将 `vision_proxy.py` 和 `vision_client.py` 复制到 `INSTALL_DIR`，再把 `.env.example` 复制为 `ENV_FILE`。只填写：
+将 `vision_proxy.py`、`vision_client.py`、`vision_backends.py`、`vision_packet.py` 和 `vision_orchestrator.py` 复制到 `INSTALL_DIR`，再把 `.env.example` 复制为 `ENV_FILE`。
+
+视觉后端二选一。沿用 OpenAI-compatible API 时填写：
 
 ```dotenv
 VISION_API_KEY=...
@@ -59,6 +61,23 @@ VISION_BASE_URL=...
 VISION_MODEL=...
 LANG=zh  # 可选：视觉模型输出语言（zh/en），不填保持默认中文
 ```
+
+让已登录的 Codex CLI 代替视觉 API 看图时填写：
+
+```dotenv
+VISION_BACKEND=codex-cli
+VISION_MODE=standard
+CODEX_VISION_BIN=codex
+CODEX_VISION_MODEL=<支持图片输入的 Codex 模型>
+CODEX_VISION_PROVIDER=openai
+# 可选；使用前需要在该目录单独完成 codex login
+CODEX_VISION_HOME=
+CODEX_VISION_TIMEOUT=180
+```
+
+`CODEX_VISION_MODEL` 必填。为避免 Codex 子进程再次走回当前 DeepSeek 代理造成递归，`CODEX_VISION_HOME` 或 `CODEX_VISION_PROVIDER` 至少配置一个。通常只设置 `CODEX_VISION_PROVIDER=openai` 即可复用当前 Codex 登录；若使用独立 `CODEX_VISION_HOME`，先让 Codex 在该目录完成登录。只有确认共享配置不会指向本代理后，才可显式设置 `CODEX_VISION_ALLOW_SHARED_CONFIG=1`。
+
+Claude Code 的 skill 安装到用户目录：macOS/Linux 为 `~/.claude/skills/vision-tools`，Windows 为 `%USERPROFILE%\.claude\skills\vision-tools`。复制整个 `skills/vision-tools/` 目录后完全重启 Claude Code。代理仍是运行时图片通道；skill 负责告诉 Claude Code 何时选择 fast / standard / strict 以及何时调用确定性像素工具。
 
 不要在 env 中写入上游模型的 key（如 `DEEPSEEK_API_KEY`）。上游鉴权仍由宿主发送。
 
@@ -158,7 +177,7 @@ Startup 目录由 PowerShell 的 `[Environment]::GetFolderPath("Startup")` 获�
 用当前系统的 Python 命令运行仓库内核心测试：
 
 ```text
-python -m py_compile vision_proxy.py vision_client.py bin/glance bin/trace bin/crop ground.py detect.py
+python -m py_compile vision_proxy.py vision_client.py vision_backends.py vision_packet.py vision_orchestrator.py bin/glance bin/trace bin/crop ground.py detect.py
 python tests/test_image_rewrite_shapes.py
 python tests/smoke_test_proxy.py
 python tests/test_vision_client.py
