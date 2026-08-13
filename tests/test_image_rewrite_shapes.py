@@ -86,7 +86,7 @@ def test_parallel():
         assert dt < 1.1, f"not parallel: 3x0.4s serial would be ~1.2s, got {dt:.2f}s"
         texts = [c["text"] for c in body["input"][1]["content"]]
         assert texts[0].startswith("[vision proxy]"), texts[0]
-        assert all(t.startswith("[vision model description] SLOW-DESC") for t in texts[1:])
+        assert all(t.startswith("[vision model packet] SLOW-DESC") for t in texts[1:])
         print(f"PASS: 3 images described in parallel ({dt:.2f}s vs ~1.2s serial)")
     finally:
         mod._image_desc_from_url = real_desc
@@ -139,7 +139,7 @@ def test_channel_note_lands_once_on_the_first_image():
 
     first = body["input"][0]["output"]
     assert first[0]["text"].startswith("[vision proxy]"), first
-    assert first[1]["text"].startswith("[vision model description] "), first
+    assert first[1]["text"].startswith("[vision model packet] "), first
 
     notes = [block["text"] for item in body["input"]
              for block in (item.get("content") or item.get("output") or [])

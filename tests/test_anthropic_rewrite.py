@@ -52,7 +52,7 @@ def test_pasted_image_is_rewritten_with_same_message_hint():
     assert asyncio.run(mod._rewrite_image_inputs(body))
     content = body["messages"][0]["content"]
     assert content[1]["type"] == "text" and content[1]["text"].startswith("[vision proxy]"), content
-    assert content[2] == {"type": "text", "text": "[vision model description] DESC"}, content
+    assert content[2] == {"type": "text", "text": "[vision model packet] DESC"}, content
     assert "login page look broken" in prompts[0], prompts[0]
     assert "Do not complete the request yourself" in prompts[0]
     print("PASS: pasted image blocks are rewritten and ride their own message's text")
@@ -73,7 +73,7 @@ def test_tool_result_image_rides_assistant_intent():
     ]}
     assert asyncio.run(mod._rewrite_image_inputs(body))
     inner = body["messages"][2]["content"][0]["content"]
-    assert inner[-1] == {"type": "text", "text": "[vision model description] DESC"}, inner
+    assert inner[-1] == {"type": "text", "text": "[vision model packet] DESC"}, inner
     assert "确认按钮颜色" in prompts[0], prompts[0]
     assert "latest user or assistant request" in prompts[0]
     assert "修复登录页样式" not in prompts[0], "assistant intent replaces, not augments, the user text"
